@@ -92,10 +92,11 @@ const assert = (cond, msg) => {
 const lastToast = (host) => host.toasts[host.toasts.length - 1] || '';
 
 async function testListen() {
-  const host = createHost({}, { limit: 5 });
+  const host = createHost({}, { limit: 5, lead: 2 });
   await tick();
   assert(host.states.panel && host.states.panel.enabled === true, '默认启用');
   assert(host.states.panel && host.states.panel.limitText === '5 首', '卡片显示 5 首');
+  assert(host.states.panel && host.states.panel.leadText === '2 秒', '卡片显示提前 2 秒');
   const dur = 200000;
 
   for (let i = 1; i <= 3; i += 1) {
@@ -115,8 +116,8 @@ async function testListen() {
   assert(/4\/5/.test(host.states.panel.status), '卡片状态同步 4/5：' + host.states.panel.status);
 
   host.song(8, dur);
-  for (let p = 0; p <= dur - 2000; p += 1000) host.progress(p, dur);
-  assert(host.paused === 0, '第 5 首未到结尾不暂停');
+  for (let p = 0; p <= dur - 3000; p += 1000) host.progress(p, dur);
+  assert(host.paused === 0, '第 5 首未到提前量不暂停');
   assert(/这首播完就暂停/.test(host.states.panel.status), '卡片显示“播完就暂停”');
   host.progress(dur - 1000, dur);
   await tick();
@@ -197,6 +198,29 @@ async function testSingleLoop() {
   assert(host.paused === 1, '单曲循环第二遍播完暂停');
 }
 
+async function testLead() {
+  const host = createHost({}, { limit: 1, lead: 5 });
+  await tick();
+  const dur = 100000;
+  assert(host.states.panel.leadText === '5 秒', '提前量显示 5 秒');
+  host.song(1, dur);
+  for (let p = 0; p <= 85000; p += 1000) host.progress(p, dur);
+  assert(/1\/1/.test(host.states.panel.status), '85% 计数到 1/1');
+  assert(host.paused === 0, '未到 95 秒不暂停');
+  for (let p = 86000; p <= 94000; p += 1000) host.progress(p, dur);
+  assert(host.paused === 0, '94 秒还没停');
+  host.progress(95000, dur);
+  await tick();
+  assert(host.paused === 1, '到 95 秒提前暂停');
+
+  host.actions.incLead();
+  assert(host.store.lead === 6, '提前量 +1 写入存储');
+  for (let i = 0; i < 30; i += 1) host.actions.decLead();
+  assert(host.store.lead === 0, '提前量下限 0');
+  for (let i = 0; i < 30; i += 1) host.actions.incLead();
+  assert(host.store.lead === 20, '提前量上限 20');
+}
+
 async function testSettingsAndReset() {
   const host = createHost({}, { limit: 3 });
   await tick();
@@ -222,6 +246,7 @@ async function testSettingsAndReset() {
   await testLimitControls();
   await testStartRule();
   await testSingleLoop();
+  await testLead();
   await testSettingsAndReset();
   console.log(process.exitCode ? 'SOME TESTS FAILED' : 'ALL TESTS PASSED');
 })();

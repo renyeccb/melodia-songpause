@@ -37,6 +37,19 @@
         { "type": "button", "text": "＋", "action": "incLimit" },
         { "type": "text", "text": "首" }
       ]
+    },
+    {
+      "type": "row",
+      "align": "center",
+      "spacing": 12,
+      "visible": "$state.enabled",
+      "children": [
+        { "type": "text", "text": "提前" },
+        { "type": "button", "text": "−", "action": "decLead" },
+        { "type": "text", "text": "$state.leadText" },
+        { "type": "button", "text": "＋", "action": "incLead" },
+        { "type": "text", "text": "停" }
+      ]
     }
   ]
 }

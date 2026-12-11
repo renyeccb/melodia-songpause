@@ -2,14 +2,26 @@
   "format": 2,
   "id": "com.dsh.songpause",
   "name": "听满 N 首暂停",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "DSH",
-  "description": "播放满设定数量的歌曲后自动暂停。播放页卡片上直接开关和调整首数。",
+  "description": "播放满设定数量的歌曲后自动暂停；播放页卡片可开关、调首数和提前秒数。",
   "apiVersion": "1.0",
-  "platforms": ["android", "desktop"],
-  "permissions": ["playback.read", "playback.control", "storage", "ui.notify"],
+  "platforms": [
+    "android",
+    "desktop"
+  ],
+  "permissions": [
+    "playback.read",
+    "playback.control",
+    "storage",
+    "ui.notify"
+  ],
   "contributes": {
-    "events": ["songChanged", "playStateChanged", "progress"],
+    "events": [
+      "songChanged",
+      "playStateChanged",
+      "progress"
+    ],
     "pages": [
       {
         "id": "panel",
@@ -19,12 +31,24 @@
       }
     ],
     "commands": [
-      { "id": "status", "title": "查看本轮进度" },
-      { "id": "reset", "title": "重置本轮计数" }
+      {
+        "id": "status",
+        "title": "查看本轮进度"
+      },
+      {
+        "id": "reset",
+        "title": "重置本轮计数"
+      }
     ],
     "menus": [
-      { "command": "status", "location": "toolbar" },
-      { "command": "reset", "location": "toolbar" }
+      {
+        "command": "status",
+        "location": "toolbar"
+      },
+      {
+        "command": "reset",
+        "location": "toolbar"
+      }
     ],
     "settings": [
       {
@@ -32,8 +56,14 @@
         "type": "select",
         "title": "计数方式",
         "options": [
-          { "value": "listen", "label": "听完才算（80%）" },
-          { "value": "start", "label": "切歌就算" }
+          {
+            "value": "listen",
+            "label": "听完才算（80%）"
+          },
+          {
+            "value": "start",
+            "label": "切歌就算"
+          }
         ],
         "default": "listen"
       },

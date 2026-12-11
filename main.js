@@ -6,13 +6,13 @@
  * 播放页卡片里直接开关、调首数；设置里改计数方式。
  *   listen（默认）：一首歌播放到 80% 才计 1 首；
  *   start：每换一首新歌就计 1 首。
- * 计数达到上限后，等当前这首播完（剩余 1.5 秒）再暂停。
+ * 计数达到上限后，在当前这首结束前「提前 N 秒」暂停（默认 2 秒，可在卡片上调）。
  */
 (function () {
   var PAGE = 'panel';
-  var DEFAULTS = { limit: 5, rule: 'listen', notify: true, enabled: true };
+  var DEFAULTS = { limit: 5, rule: 'listen', notify: true, enabled: true, leadSec: 2 };
   var MAX_LIMIT = 50;
-  var PAUSE_LEAD_MS = 1500;
+  var MAX_LEAD_SEC = 20;
   var LISTEN_RATIO = 0.8;
   var LISTEN_FALLBACK_MS = 60 * 1000;
 
@@ -20,7 +20,8 @@
     limit: DEFAULTS.limit,
     rule: DEFAULTS.rule,
     notify: DEFAULTS.notify,
-    enabled: DEFAULTS.enabled
+    enabled: DEFAULTS.enabled,
+    leadSec: DEFAULTS.leadSec
   };
 
   // count：本轮已计入的歌曲数；armed：达到上限，等这首播完；
@@ -60,6 +61,16 @@
     return n;
   }
 
+  function clampLead(value) {
+    if (value === null || value === undefined || value === '') return DEFAULTS.leadSec;
+    var n = Number(value);
+    if (!isFinite(n)) return DEFAULTS.leadSec;
+    n = Math.round(n);
+    if (n < 0) n = 0;
+    if (n > MAX_LEAD_SEC) n = MAX_LEAD_SEC;
+    return n;
+  }
+
   function has(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
   }
@@ -80,6 +91,8 @@
         enabled: cfg.enabled,
         limit: cfg.limit,
         limitText: cfg.limit + ' 首',
+        lead: cfg.leadSec,
+        leadText: cfg.leadSec + ' 秒',
         count: cycle.count,
         status: statusText()
       });
@@ -201,8 +214,10 @@
     if (pos > track.max) track.max = pos;
 
     if (!track.counted && qualifies(track)) countOne();
-    if (cycle.armed && track.dur > 0 && track.pos >= track.dur - PAUSE_LEAD_MS) {
-      stopNow();
+    if (cycle.armed && track.dur > 0) {
+      var stopAt = track.dur - cfg.leadSec * 1000;
+      if (stopAt < 0) stopAt = 0;
+      if (track.pos >= stopAt) stopNow();
     }
   }
 
@@ -278,17 +293,30 @@
     sync();
   }
 
+  function setLead(value) {
+    var next = clampLead(value);
+    if (next === cfg.leadSec) {
+      sync();
+      return;
+    }
+    cfg.leadSec = next;
+    store('lead', next);
+    sync();
+  }
+
   function load() {
     var pSettings = melodia.settings.all().then(null, function () { return {}; });
     var pLimit = melodia.storage.get('limit').then(null, function () { return null; });
     var pEnabled = melodia.storage.get('enabled').then(null, function () { return null; });
+    var pLead = melodia.storage.get('lead').then(null, function () { return null; });
 
-    return Promise.all([pSettings, pLimit, pEnabled]).then(function (res) {
+    return Promise.all([pSettings, pLimit, pEnabled, pLead]).then(function (res) {
       var all = res[0] || {};
       if (has(all, 'rule')) apply('rule', all.rule);
       if (has(all, 'notify')) apply('notify', all.notify);
       if (res[1] !== null && res[1] !== undefined) cfg.limit = clampLimit(res[1]);
       if (res[2] !== null && res[2] !== undefined) cfg.enabled = res[2] !== false;
+      if (res[3] !== null && res[3] !== undefined) cfg.leadSec = clampLead(res[3]);
       ready = true;
       if (cfg.enabled) return seedCurrent();
     }).then(sync, sync);
@@ -313,6 +341,14 @@
 
   melodia.register.action('decLimit', function () {
     setLimit(cfg.limit - 1);
+  });
+
+  melodia.register.action('incLead', function () {
+    setLead(cfg.leadSec + 1);
+  });
+
+  melodia.register.action('decLead', function () {
+    setLead(cfg.leadSec - 1);
   });
 
   melodia.register.action('settingsChanged', function (arg) {
