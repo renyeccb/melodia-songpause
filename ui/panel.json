@@ -1,0 +1,42 @@
+{
+  "type": "column",
+  "spacing": 10,
+  "padding": [4, 0],
+  "children": [
+    {
+      "type": "row",
+      "align": "center",
+      "spacing": 12,
+      "children": [
+        {
+          "type": "column",
+          "weight": 1,
+          "spacing": 2,
+          "children": [
+            { "type": "text", "text": "听满 N 首暂停" },
+            { "type": "text", "text": "$state.status" }
+          ]
+        },
+        {
+          "type": "toggle",
+          "text": "启用",
+          "bind": "$state.enabled",
+          "action": "toggleEnabled"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "align": "center",
+      "spacing": 12,
+      "visible": "$state.enabled",
+      "children": [
+        { "type": "text", "text": "每轮" },
+        { "type": "button", "text": "−", "action": "decLimit" },
+        { "type": "text", "text": "$state.limitText" },
+        { "type": "button", "text": "＋", "action": "incLimit" },
+        { "type": "text", "text": "首" }
+      ]
+    }
+  ]
+}

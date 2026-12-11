@@ -1,0 +1,48 @@
+{
+  "format": 2,
+  "id": "com.dsh.songpause",
+  "name": "听满 N 首暂停",
+  "version": "1.1.0",
+  "author": "DSH",
+  "description": "播放满设定数量的歌曲后自动暂停。播放页卡片上直接开关和调整首数。",
+  "apiVersion": "1.0",
+  "platforms": ["android", "desktop"],
+  "permissions": ["playback.read", "playback.control", "storage", "ui.notify"],
+  "contributes": {
+    "events": ["songChanged", "playStateChanged", "progress"],
+    "pages": [
+      {
+        "id": "panel",
+        "title": "听满 N 首暂停",
+        "ui": "ui/panel.json",
+        "placement": "nowPlayingCard"
+      }
+    ],
+    "commands": [
+      { "id": "status", "title": "查看本轮进度" },
+      { "id": "reset", "title": "重置本轮计数" }
+    ],
+    "menus": [
+      { "command": "status", "location": "toolbar" },
+      { "command": "reset", "location": "toolbar" }
+    ],
+    "settings": [
+      {
+        "id": "rule",
+        "type": "select",
+        "title": "计数方式",
+        "options": [
+          { "value": "listen", "label": "听完才算（80%）" },
+          { "value": "start", "label": "切歌就算" }
+        ],
+        "default": "listen"
+      },
+      {
+        "id": "notify",
+        "type": "toggle",
+        "title": "暂停时显示提示",
+        "default": true
+      }
+    ]
+  }
+}
